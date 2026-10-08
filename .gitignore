@@ -1,0 +1,69 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Training outputs, checkpoints, and logs
+output/
+output*/
+*.pth
+*.pt
+*.ckpt
+events.out.tfevents.*
+last_checkpoint
+wandb/
+*.npy
+
+# Debug visualizations written to the repo root during training
+/img_feat.png
+/img_vis.png
+/res3_vis.png
+/res4_vis.png
+/res5_vis.png
+
+# Local datasets. Class-name json and prepare_*.py stay in git.
+/datasets/CaDisv2_coco_new
+/datasets/Cholecseg8k_coco_new
+/datasets/endovis_coco_new
+/datasets/ADE20K*
+/datasets/coco
+/datasets/VOCdevkit
+/datasets/pascal_context
+/datasets/**/images
+/datasets/**/annotations
+/datasets/**/JPEGImages
+/datasets/**/SegmentationClass*
+
+# Large files
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+*.jpg
+*.jpeg
+*.bmp
+*.tif
+*.tiff
+*.mp4
+*.avi
+*.mkv
+*.pkl
+*.pickle
+*.bin
+*.safetensors
+*.onnx
+*.h5
+*.hdf5
+/datasets/**/*.png

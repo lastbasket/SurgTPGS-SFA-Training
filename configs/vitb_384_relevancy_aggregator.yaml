@@ -1,0 +1,24 @@
+# CAT-Seg training: relevancy head + multi-scale RelevancyAggregator
+# (fuse x/res4/res5 at 24×24, ConvTranspose to 192×192, then logits at padded resolution).
+#
+# Train (example):
+#   python train_net.py --config-file configs/vitb_384_relevancy_aggregator.yaml \
+#     MODEL.WEIGHTS /path/to/clip_or_catseg_init.pth
+#
+# Match class lists and NUM_CLASSES to your JSON (same as vitb_384.yaml / vitb_384_relevancy.yaml).
+
+_BASE_: vitb_384_relevancy.yaml
+
+MODEL:
+  SEM_SEG_HEAD:
+    # Relevancy path (already True in vitb_384_relevancy.yaml)
+    USE_RELEVANCY_HEAD: True
+    # Fuse res4/res5 hooks + patch features, then upsample for dense relevancy
+    USE_MULTI_SCALE_AGGREGATION: True
+    RELEVANCY_TEMPERATURE: 10.0
+    RELEVANCY_NEGATIVES: ["object", "things", "stuff", "texture"]
+    CLIP_FINETUNE: "attention"
+
+# Dense logits at (clip_h, clip_w) are heavier than 24×24 — reduce batch if OOM.
+SOLVER:
+  IMS_PER_BATCH: 8

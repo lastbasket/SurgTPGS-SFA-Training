@@ -1,0 +1,20 @@
+# CAT-Seg with eval_fine / LangSplat-style relevancy head (no transformer aggregator).
+# Train with:  python train_net.py --config-file configs/vitb_384_relevancy.yaml ...
+# Override class lists and NUM_CLASSES to match your dataset JSON, e.g.:
+#   MODEL.SEM_SEG_HEAD.NUM_CLASSES 13
+#   MODEL.SEM_SEG_HEAD.TRAIN_CLASS_JSON datasets/your_train.json
+#   MODEL.SEM_SEG_HEAD.TEST_CLASS_JSON datasets/your_test.json
+
+_BASE_: vitb_384.yaml
+MODEL:
+  SEM_SEG_HEAD:
+    # Core switch: dense relevancy maps instead of Aggregator + decoder
+    USE_RELEVANCY_HEAD: True
+    # Softmax temperature on (pos, neg) pairs; same role as 10 * sims in preprocess_fine.get_relevancy
+    RELEVANCY_TEMPERATURE: 10.0
+    # Negative text phrases (must match eval_fine / OpenCLIPNetworkConfig.negatives style)
+    RELEVANCY_NEGATIVES: ["object", "things", "stuff", "texture"]
+    # Finetune CLIP only; aggregator is unused — keep attention/prompt tuning as you prefer
+    CLIP_FINETUNE: "attention"
+  # Single template "A photo of a {} in the scene" — required for relevancy prompts
+  PROMPT_ENSEMBLE_TYPE: "single"
