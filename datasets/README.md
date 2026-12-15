@@ -1,169 +1,176 @@
-# Prepare Datasets for CAT-Seg
+# Datasets for CAT-Seg
 
-A dataset can be used by accessing [DatasetCatalog](https://detectron2.readthedocs.io/modules/data.html#detectron2.data.DatasetCatalog)
-for its data, or [MetadataCatalog](https://detectron2.readthedocs.io/modules/data.html#detectron2.data.MetadataCatalog) for its metadata (class names, etc).
-This document explains how to setup the builtin datasets so they can be used by the above APIs.
-[Use Custom Datasets](https://detectron2.readthedocs.io/tutorials/datasets.html) gives a deeper dive on how to use `DatasetCatalog` and `MetadataCatalog`,
-and how to add new datasets to them.
+This repository currently uses the following semantic segmentation datasets:
 
-CAT-Seg has builtin support for a few datasets.
-The datasets are assumed to exist in a directory specified by the environment variable
-`DETECTRON2_DATASETS`.
-Under this directory, detectron2 will look for datasets in the structure described below, if needed.
+| Dataset | Processed directory | Classes | Class-name JSON | Registration |
+| --- | --- | ---: | --- | --- |
+| CaDiS v2 | `CaDisv2_coco_new/` | 36 | `cadis.json` | `cat_seg/data/datasets/register_cadis.py` |
+| CholecSeg8k | `Cholecseg8k_coco_new/` | 13 | `cholecseg.json` | `cat_seg/data/datasets/register_cholecseg.py` |
+| EndoVis 2018 | `endovis_coco_new/` | 12 | `endovis.json` | `cat_seg/data/datasets/register_endovis.py` |
+
+The optional merged dataset `all_coco/` combines all three datasets and uses the 61 class names in `all.json`.
+
+The `cholecseg8k.json` and `endovis_2018.json` files are equivalent copies of `cholecseg.json` and `endovis.json`, respectively.
+
+## Dataset Location and Layout
+
+Processed datasets are stored under the directory specified by `DETECTRON2_DATASETS`, which defaults to `./datasets` relative to the repository root.
+
+```text
+datasets/
+├── CaDisv2_coco_new/
+│   ├── images/
+│   │   ├── train/
+│   │   └── val/
+│   └── annotations_detectron2/
+│       ├── train/
+│       └── val/
+├── Cholecseg8k_coco_new/
+│   ├── images/
+│   │   ├── train/
+│   │   └── val/
+│   └── annotations_detectron2/
+│       ├── train/
+│       └── val/
+├── endovis_coco_new/
+│   ├── images/
+│   │   ├── train/
+│   │   └── val/
+│   └── annotations_detectron2/
+│       ├── train/
+│       └── val/
+└── all_coco/                 # Optional merged output
+    ├── images/
+    │   ├── train/
+    │   └── val/
+    └── annotations_detectron2/
+        ├── train/
+        └── val/
 ```
-$DETECTRON2_DATASETS/
-  coco/                   # COCO-Stuff
-  ADEChallengeData2016/   # ADE20K-150
-  ADE20K_2021_17_01/      # ADE20K-847
-  VOCdevkit/ 
-    VOC2010/              # PASCAL Context
-    VOC2012/              # PASCAL VOC
+
+Images and semantic masks are PNG files. Converted masks are single-channel PNG files whose pixel values are contiguous class IDs.
+
+## Dataset Details
+
+### CaDiS v2
+
+- **Raw directory:** `<raw-root>/CaDisv2/`
+- **Raw layout:** `<video>/Images/*.png` and `<video>/Labels/*.png`
+- **Classes:** 36 (`0–35`)
+- **Class file:** `datasets/cadis.json`
+- **Mask encoding:** Raw grayscale masks already contain class IDs `0–35` and are copied directly.
+- **Training split:** All videos except `Video02`, `Video12`, and `Video22`.
+- **Validation split:** `Video02`, `Video12`, and `Video22`.
+
+### CholecSeg8k
+
+- **Raw directory:** `<raw-root>/Cholecseg8k/`
+- **Raw layout:** `<video>/<clip>/frame_<id>_endo.png` and `frame_<id>_endo_color_mask.png`
+- **Classes:** 13 (`0–12`)
+- **Class file:** `datasets/cholecseg.json` (also available as `datasets/cholecseg8k.json`)
+- **Mask encoding:** RGB colour masks are mapped to contiguous class IDs `0–12`. Pixels outside the defined palette fall back to the background class.
+- **Validation clips:**
+  - `video01/video01_00080`
+  - `video01/video01_00240`
+  - `video01/video01_15019`
+  - `video12/video12_15750`
+  - `video17/video17_01803`
+- **Training split:** All remaining clips.
+
+### EndoVis 2018
+
+- **Raw directory:** `<raw-root>/endovis/`
+- **Raw layout:** `<release>/<sequence>/left_frames/frame*.png` and `<sequence>/labels/frame*.png`
+- **Classes:** 12 (`0–11`)
+- **Class file:** `datasets/endovis.json` (also available as `datasets/endovis_2018.json`)
+- **Mask encoding:** RGB colour masks are mapped to contiguous class IDs `0–11`. Pixels outside the defined palette fall back to the background class.
+- **Validation sequences:**
+  - `endovis_2018_release_2/seq_5`
+  - `endovis_2018_release_3/seq_9`
+- **Training split:** All remaining valid sequences, excluding `seq_3`.
+
+### Merged Dataset
+
+When generated with `--combined`, `all_coco/` uses the class ordering in `datasets/all.json`:
+
+| Dataset | Class IDs in `all_coco` |
+| --- | --- |
+| CaDiS v2 | `0–35` |
+| EndoVis 2018 | `36–47` |
+| CholecSeg8k | `48–60` |
+
+## Converting Raw Data
+
+Use the unified conversion script:
+
+```text
+datasets/prepare_surgical_to_coco.py
 ```
 
-You can set the location for builtin datasets by `export DETECTRON2_DATASETS=/path/to/datasets`.
-If left unset, the default is `./datasets` relative to your current working directory.
+By default, it reads raw datasets from `/mnt/data2_hdd/yiming/HyperCLIP/datasets` and writes converted datasets to `CAT-Seg/datasets`.
 
-## Prepare data for [COCO-Stuff](https://github.com/nightrome/cocostuff):
+### Quick Start
 
-### Expected data structure
-
-```
-coco-stuff/
-  annotations/
-    train2017/
-    val2017/
-  images/
-    train2017/
-    val2017/
-  # below are generated by prepare_coco_stuff.py
-  annotations_detectron2/
-    train2017/
-    val2017/ 
-```
-Download the COCO (2017) images from https://cocodataset.org/
+Print dataset split counts and validate input paths without writing files:
 
 ```bash
-wget http://images.cocodataset.org/zips/train2017.zip
-wget http://images.cocodataset.org/zips/val2017.zip
+cd /mnt/data2_hdd/yiming/CAT-Seg
+python datasets/prepare_surgical_to_coco.py --dry-run
 ```
 
-Download the COCO-Stuff annotation from https://github.com/nightrome/cocostuff.
+Convert all three datasets:
+
 ```bash
-wget http://calvin.inf.ed.ac.uk/wp-content/uploads/data/cocostuffdataset/stuffthingmaps_trainval2017.zip
-```
-Unzip `train2017.zip`, `val2017.zip`, and `stuffthingmaps_trainval2017.zip`. Then put them to the correct location listed above. and generate the labels for training and testing.
-
-```
-python datasets/prepare_coco_stuff.py
+python datasets/prepare_surgical_to_coco.py
 ```
 
+Convert all three datasets and also build `all_coco`:
 
-
-## Prepare data for [ADE20K-150](http://sceneparsing.csail.mit.edu):
-
-### Expected data structure 
-```
-ADEChallengeData2016/
-  annotations/
-    validation/
-  images/
-    validation/
-  # below are generated by prepare_ade20k_150.py
-  annotations_detectron2/
-    validation/
-```
-Download the data of ADE20K-150 from http://sceneparsing.csail.mit.edu.
-```
-wget http://data.csail.mit.edu/places/ADEchallenge/ADEChallengeData2016.zip
-```
-Unzip `ADEChallengeData2016.zip` and generate the labels for testing.
-```
-python datasets/prepare_ade20k_150.py
-```
-## Prepare data for [ADE20k-847](https://groups.csail.mit.edu/vision/datasets/ADE20K/):
-
-### Expected data structure 
-```
-ADE20K_2021_17_01/
-  images/
-    ADE/
-      validation/
-  index_ade20k.mat
-  index_ade20k.pkl
-  # below are generated by prepare_ade20k_847.py
-  annotations_detectron2/
-    validation/
-```
-Download the data of ADE20k-Full from https://groups.csail.mit.edu/vision/datasets/ADE20K/request_data/
-Unzip the dataset and generate the labels for testing.
-```
-python datasets/prepare_ade20k_847.py
+```bash
+python datasets/prepare_surgical_to_coco.py --combined
 ```
 
-## Prepare data for [PASCAL VOC 2012](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/#devkit):
+Convert a subset:
 
-
-### Expected data structure 
-```
-VOCdevkit/
-  VOC2012/
-    Annotations/
-    ImageSets/
-    JPEGImages/
-    SegmentationClass/
-    SegmentationClassAug/ 
-    SegmentationObject/
-    # below are generated by prepare_voc.py
-    annotations_detectron2
-    annotations_detectron2_bg
-
-```
-Download the data of PASCAL VOC from http://host.robots.ox.ac.uk/pascal/VOC/voc2012/#devkit.
-
-We use SBD augmentated training data as SegmentationClassAug following [Deeplab](https://github.com/kazuto1011/deeplab-pytorch/blob/master/data/datasets/voc12/README.md).
-```
-wget http://host.robots.ox.ac.uk/pascal/VOC/voc2012/VOCtrainval_11-May-2012.tar
-wget https://www.dropbox.com/s/oeu149j8qtbs1x0/SegmentationClassAug.zip
-```
-Unzip `VOCtrainval_11-May-2012.tar` and `SegmentationClassAug.zip`. Then put them to the correct location listed above and generate the labels for testing.
-```
-python datasets/prepare_voc.py
+```bash
+python datasets/prepare_surgical_to_coco.py --datasets cholecseg endovis
 ```
 
+### Useful Options
 
-## Prepare data for [PASCAL Context](https://www.cs.stanford.edu/~roozbeh/pascal-context/):
+| Option | Description |
+| --- | --- |
+| `--raw-root PATH` | Directory containing `CaDisv2/`, `Cholecseg8k/`, and `endovis/`. Default: `/mnt/data2_hdd/yiming/HyperCLIP/datasets`. |
+| `--output-root PATH` | Directory for converted datasets. Default: `<repo>/datasets`. |
+| `--datasets NAME ...` | Select one or more of `cholecseg`, `endovis`, and `cadis`. |
+| `--combined` | Also generate `all_coco` with the class-ID offsets described above. |
+| `--overwrite` | Recreate outputs that already exist. Complete existing image/mask pairs are skipped otherwise. |
+| `--replace-symlinks` | Replace existing output-directory symlinks with real directories. Without this flag, the script refuses to write through symlinks. |
+| `--dry-run` | Validate raw files and print split counts without writing output. |
 
+If `CAT-Seg/datasets` contains symlinks for the output directories, either replace them explicitly:
 
-### Expected data structure 
+```bash
+python datasets/prepare_surgical_to_coco.py --replace-symlinks --combined
 ```
-VOCdevkit/
-  VOC2010/
-    Annotations/
-    ImageSets/
-    JPEGImages/
-    SegmentationClass/
-    SegmentationObject/
-    trainval/
-    labels.txt
-    pascalcontext_val.txt
-    trainval_merged.json
-    # below are generated by prepare_pascal_context_59.py and prepare_pascal_context_459.py
-    annotations_detectron2/
-      pc459_val
-      pc59_val
-```
-Download the data of PASCAL VOC 2010 from https://www.cs.stanford.edu/~roozbeh/pascal-context/. 
 
+or write to a different output root:
+
+```bash
+python datasets/prepare_surgical_to_coco.py --output-root /path/to/datasets --combined
 ```
-wget http://host.robots.ox.ac.uk/pascal/VOC/voc2010/VOCtrainval_03-May-2010.tar
+
+See the main [README](../README.md#preparing-datasets-for-coco-style-training) for additional details.
+
+## Dataset Registration
+
+All three individual datasets use the same Detectron2 names:
+
+```text
+coco_2017_train_stuff_all_sem_seg
+coco_2017_test_stuff_all_sem_seg
 ```
-Download the annotation for [59](https://codalabuser.blob.core.windows.net/public/trainval_merged.json) and [459](https://roozbehm.info/pascal-context/trainval.tar.gz.) classes.
-```
-wget https://codalabuser.blob.core.windows.net/public/trainval_merged.json
-wget https://roozbehm.info/pascal-context/trainval.tar.gz.
-```
-Unzip `VOCtrainval_03-May-2010.tar` and `trainval.tar.gz`. Then put them to the correct location listed above and generate the labels for testing.
-```
-python datasets/prepare_pascal_context_59.py
-python datasets/prepare_pascal_context_459.py
-```
+
+Only one registration should be enabled at a time in `cat_seg/data/datasets/__init__.py`. Currently, `register_endovis` is enabled; uncomment `register_cadis` or `register_cholecseg` when training or evaluating on those datasets.
+
+The corresponding class names from the JSON files are used as CLIP text prompts, so the active JSON must match both the registered dataset and `MODEL.SEM_SEG_HEAD.NUM_CLASSES`.
