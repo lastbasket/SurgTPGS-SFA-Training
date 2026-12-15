@@ -161,3 +161,16 @@ This uses `configs/vitb_384_relevancy.yaml` with `USE_RELEVANCY_HEAD=True` and n
 ```
 
 This starts from the main experiment configuration and overrides it with `CLIP_FINETUNE=frozen`, `NUM_CLASSES=12`, and the EndoVis class files (`datasets/endovis.json`). By default, it uses 4 GPUs (`CUDA_VISIBLE_DEVICES=0,1,2,3`) and writes to `outputs_endovis_agg_freeze_CLIP`.
+
+## Citation
+
+```bibtex
+@article{huang2026surgtpgs++,
+        title={SurgTPGS++: Text-promptable Gaussian Splatting with dense features aggregation for semantic 4D surgical scene understanding},
+        author={Huang, Yiming and Bai, Long and Cui, Beilei and Yuan, Kun and Wang, Guankun and Hoque, Mobarak I and Padoy, Nicolas and Navab, Nassir and Ren, Hongliang},
+        journal={Medical Image Analysis},
+        pages={104318},
+        year={2026},
+        publisher={Elsevier}
+      }
+```
