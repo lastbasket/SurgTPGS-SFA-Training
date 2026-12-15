@@ -1,10 +1,20 @@
+import os
+from pathlib import Path
+
 import torch
 
-output_dir = "outputs_endovis_agg_freeze_CLIP"
-data = torch.load(f"{output_dir}/model_final.pth")
 
-new_path = f"{output_dir}/model_endovis_freeze_CLIP_extract.pth"
-agg_path = f"{output_dir}/model_endovis_freeze_CLIP_agg.pth"
+REPO_ROOT = Path(__file__).resolve().parent
+output_dir = Path(
+    os.environ.get(
+        "CATSEG_EXTRACT_DIR",
+        REPO_ROOT / "outputs_endovis_agg_freeze_CLIP",
+    )
+).expanduser()
+data = torch.load(output_dir / "model_final.pth")
+
+new_path = output_dir / "model_endovis_freeze_CLIP_extract.pth"
+agg_path = output_dir / "model_endovis_freeze_CLIP_agg.pth"
 new_data = {}
 for key, val in data['model'].items():
     if "clip" in key:

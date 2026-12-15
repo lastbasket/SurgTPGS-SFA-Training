@@ -4,6 +4,7 @@ import shutil
 import numpy as np
 from tqdm import tqdm
 from glob import glob
+from pathlib import Path
 
 
 CHOLECSEG_CATEGORIES = [
@@ -22,8 +23,18 @@ CHOLECSEG_CATEGORIES = [
     {"color": [111, 74, 0], "isthing": 1, "id": 13, "trainId": 12, "name": "Liver Ligament"},
 ]
 
-cholecseg_dir = "/mnt/data2_hdd/yiming/HyperCLIP/datasets/Cholecseg8k"
-output_dir = "/mnt/data2_hdd/yiming/HyperCLIP/datasets/Cholecseg8k_coco_new"
+REPO_ROOT = Path(__file__).resolve().parent
+_configured_data_root = Path(
+    os.environ.get("DETECTRON2_DATASETS", REPO_ROOT / "datasets")
+).expanduser()
+DATASETS_ROOT = (
+    _configured_data_root
+    if _configured_data_root.is_absolute()
+    else REPO_ROOT / _configured_data_root
+)
+
+cholecseg_dir = str(DATASETS_ROOT / "Cholecseg8k")
+output_dir = str(DATASETS_ROOT / "Cholecseg8k_coco_new")
 
 output_label_dir_train = os.path.join(output_dir, "annotations_detectron2", 'train')
 output_label_dir_val = os.path.join(output_dir, "annotations_detectron2", 'val')

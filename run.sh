@@ -1,35 +1,15 @@
 #!/bin/sh
 
-config=configs/vitb_384.yaml
-gpus=4
-output=outputs_cadis_agg
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$SCRIPT_DIR"
 
-if [ -z $config ]
-then
-    echo "No config file found! Run with "sh eval.sh [CONFIG_FILE] [NUM_GPUS] [OUTPUT_DIR] [OPTS]""
-    exit 0
-fi
+CONFIG="${CONFIG:-configs/vitb_384.yaml}"
+GPUS="${GPUS:-4}"
+OUTPUT_DIR="${OUTPUT_DIR:-outputs_cadis_agg}"
 
-if [ -z $gpus ]
-then
-    echo "Number of gpus not specified! Run with "sh eval.sh [CONFIG_FILE] [NUM_GPUS] [OUTPUT_DIR] [OPTS]""
-    exit 0
-fi
-
-if [ -z $output ]
-then
-    echo "No output directory found! Run with "sh eval.sh [CONFIG_FILE] [NUM_GPUS] [OUTPUT_DIR] [OPTS]""
-    exit 0
-fi
-
-shift 3
-opts=${@}
-
-python train_net.py --config $config \
- --num-gpus $gpus \
+python train_net.py --config-file "$CONFIG" \
+ --num-gpus "$GPUS" \
  --dist-url "auto" \
  --resume \
- OUTPUT_DIR $output \
- $opts
-
-# sh eval.sh $config $gpus $output $opts
+ OUTPUT_DIR "$OUTPUT_DIR" \
+ "$@"

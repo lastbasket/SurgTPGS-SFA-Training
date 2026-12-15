@@ -32,9 +32,13 @@ wandb/
 /res5_vis.png
 
 # Local datasets. Class-name json and prepare_*.py stay in git.
+/datasets/all_coco
 /datasets/CaDisv2_coco_new
 /datasets/Cholecseg8k_coco_new
 /datasets/endovis_coco_new
+/datasets/CaDisv2
+/datasets/Cholecseg8k
+/datasets/endovis
 /datasets/ADE20K*
 /datasets/coco
 /datasets/VOCdevkit

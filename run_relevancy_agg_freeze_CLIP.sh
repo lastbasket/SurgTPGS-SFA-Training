@@ -13,19 +13,33 @@
 #   GPUS         number of GPUs (default: 4)
 #   OUTPUT_DIR   OUTPUT_DIR for logs/checkpoints (default: outputs_endovis_agg_freeze_CLIP)
 #   MODEL_WEIGHTS  if set, prepends MODEL.WEIGHTS "$MODEL_WEIGHTS" to the command
-
-source /home/ren7/miniconda3/etc/profile.d/conda.sh
-conda activate catseg
+#   CONDA_ENV    optional conda environment to activate before training
+#   CONDA_EXE    optional path to the conda executable (auto-detected if available)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${SCRIPT_DIR}"
+
+if [[ -n "${CONDA_ENV:-}" ]]; then
+  if [[ -n "${CONDA_EXE:-}" ]]; then
+    CONDA_BIN="${CONDA_EXE}"
+  else
+    CONDA_BIN="$(command -v conda || true)"
+  fi
+  if [[ -z "${CONDA_BIN}" || ! -x "${CONDA_BIN}" ]]; then
+    echo "CONDA_ENV='${CONDA_ENV}' is set, but the conda executable was not found." >&2
+    exit 1
+  fi
+  CONDA_BASE="$("${CONDA_BIN}" info --base)"
+  source "${CONDA_BASE}/etc/profile.d/conda.sh"
+  conda activate "${CONDA_ENV}"
+fi
 
 CONFIG="${CONFIG:-configs/vitb_384_relevancy_aggregator.yaml}"
 GPUS="${GPUS:-4}"
 OUTPUT_DIR="${OUTPUT_DIR:-outputs_endovis_agg_freeze_CLIP}"
 # Use all four physical GPUs (0-3), same as run_relevancy_agg.sh.
-export CUDA_VISIBLE_DEVICES=0,1,2,3
-echo "Using env=catseg, CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES}, num-gpus=${GPUS}"
+export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1,2,3}"
+echo "Using CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES}, num-gpus=${GPUS}"
 
 args=(
   python train_net.py

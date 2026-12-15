@@ -1,29 +1,27 @@
 #!/bin/sh
 # Train CAT-Seg with the relevancy head (eval_fine-style, no transformer aggregator).
 #
-# Usage:
-#   sh run_relevancy.sh NUM_GPUS OUTPUT_DIR [EXTRA train_net.py opts...]
-#
-# Config file defaults to configs/vitb_384_relevancy.yaml. Override with:
-#   CATSEG_CONFIG=/path/to.yaml sh run_relevancy.sh 2 ./output/relevancy
-#
 # Examples:
-#   sh run_relevancy.sh 2 ./output/relevancy_coco
-#   sh run_relevancy.sh 1 ./out SOLVER.MAX_ITER 20000 DATASETS.TRAIN '("my_train",)'
+#   ./run_relevancy.sh
+#   CONFIG=configs/vitb_384_relevancy.yaml GPUS=2 OUTPUT_DIR=outputs/relevancy ./run_relevancy.sh
+#   ./run_relevancy.sh SOLVER.MAX_ITER 20000 DATASETS.TRAIN '("my_train",)'
 #
-# Note: set DATASETS / NUM_CLASSES / class JSON in the yaml or pass MODEL.SEM_SEG_HEAD.* here.
+# Env:
+#   CONFIG       YAML config (default: configs/vitb_384_relevancy.yaml)
+#   GPUS         number of GPUs (default: 4)
+#   OUTPUT_DIR   output directory (default: outputs_cadis_relevancy)
 
-config=configs/vitb_384_relevancy.yaml
-gpus=4
-output=outputs_cadis_relevancy
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$SCRIPT_DIR"
 
-shift 3
-OPTS="$@"
+CONFIG="${CONFIG:-configs/vitb_384_relevancy.yaml}"
+GPUS="${GPUS:-4}"
+OUTPUT_DIR="${OUTPUT_DIR:-outputs_cadis_relevancy}"
 
 python train_net.py \
-    --config-file $config \
-    --num-gpus $gpus \
+    --config-file "$CONFIG" \
+    --num-gpus "$GPUS" \
     --dist-url "auto" \
     --resume \
-    OUTPUT_DIR $output \
-    $OPTS
+    OUTPUT_DIR "$OUTPUT_DIR" \
+    "$@"

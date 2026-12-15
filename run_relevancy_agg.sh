@@ -9,14 +9,16 @@
 #
 # Env:
 #   CONFIG       YAML config (default: configs/vitb_384_relevancy_aggregator.yaml)
-#   GPUS         number of GPUs (default: 1)
-#   OUTPUT_DIR   OUTPUT_DIR for logs/checkpoints (default: outputs_relevancy_agg)
+#   GPUS         number of GPUs (default: 4)
+#   OUTPUT_DIR   OUTPUT_DIR for logs/checkpoints (default: outputs_cholecseg_agg_new)
 #   MODEL_WEIGHTS  if set, prepends MODEL.WEIGHTS "$MODEL_WEIGHTS" to the command
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "${SCRIPT_DIR}"
 
-CONFIG="configs/vitb_384_relevancy_aggregator.yaml"
-GPUS=4
-OUTPUT_DIR="outputs_cholecseg_agg_new"
+CONFIG="${CONFIG:-configs/vitb_384_relevancy_aggregator.yaml}"
+GPUS="${GPUS:-4}"
+OUTPUT_DIR="${OUTPUT_DIR:-outputs_cholecseg_agg_new}"
 
 args=(
   python train_net.py

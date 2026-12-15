@@ -4,6 +4,7 @@ import shutil
 import numpy as np
 from tqdm import tqdm
 from glob import glob
+from pathlib import Path
 
 ENDOVIS_CATEGORIES = [
     {"color": [0, 0, 0], "isthing": 1, "id": 1, "trainId": 0, "name": "background-tissue"},
@@ -20,8 +21,18 @@ ENDOVIS_CATEGORIES = [
     {"color": [12, 255, 141], "isthing": 1, "id": 12, "trainId": 11, "name": "ultrasound-probe"},
 ]
 
-endovis_dir = "/mnt/data2_hdd/yiming/HyperCLIP/datasets/endovis"
-output_dir = "/mnt/data2_hdd/yiming/HyperCLIP/datasets/endovis_coco_new"
+REPO_ROOT = Path(__file__).resolve().parent
+_configured_data_root = Path(
+    os.environ.get("DETECTRON2_DATASETS", REPO_ROOT / "datasets")
+).expanduser()
+DATASETS_ROOT = (
+    _configured_data_root
+    if _configured_data_root.is_absolute()
+    else REPO_ROOT / _configured_data_root
+)
+
+endovis_dir = str(DATASETS_ROOT / "endovis")
+output_dir = str(DATASETS_ROOT / "endovis_coco_new")
 
 output_label_dir_train = os.path.join(output_dir, "annotations_detectron2", 'train')
 output_label_dir_val = os.path.join(output_dir, "annotations_detectron2", 'val')

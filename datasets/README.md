@@ -12,6 +12,18 @@ The optional merged dataset `all_coco/` combines all three datasets and uses the
 
 The `cholecseg8k.json` and `endovis_2018.json` files are equivalent copies of `cholecseg.json` and `endovis.json`, respectively.
 
+## Local Path Setup
+
+This repository does not include the raw or processed PNG datasets. Every path written as `/path/to/...` is a placeholder and must be replaced with a path on your own machine.
+
+You can configure the dataset locations in any of these ways:
+
+1. Place the raw datasets in `<repo>/datasets/Cholecseg8k`, `<repo>/datasets/endovis`, and `<repo>/datasets/CaDisv2`, then run the converter with its default paths.
+2. Export `DETECTRON2_DATASETS=/path/to/your/datasets` before running the converter or any training script.
+3. Pass `--raw-root /path/to/your/raw_datasets` and/or `--output-root /path/to/your/processed_datasets` to the converter explicitly.
+
+If the processed dataset entries under `datasets/` are symlinks to another user's or another repository's storage, repoint them to your own data or replace them with real directories. Do not commit datasets to Git; the corresponding raw and processed directories are ignored by `.gitignore`.
+
 ## Dataset Location and Layout
 
 Processed datasets are stored under the directory specified by `DETECTRON2_DATASETS`, which defaults to `./datasets` relative to the repository root.
@@ -107,15 +119,29 @@ Use the unified conversion script:
 datasets/prepare_surgical_to_coco.py
 ```
 
-By default, it reads raw datasets from `/mnt/data2_hdd/yiming/HyperCLIP/datasets` and writes converted datasets to `CAT-Seg/datasets`.
+By default, it reads raw datasets from `<repo>/datasets` and writes converted datasets to the same directory. Set `DETECTRON2_DATASETS` to override that root, or pass `--raw-root` to read raw data from another location. Replace `/path/to/...` in every example with your own local path.
 
 ### Quick Start
 
-Print dataset split counts and validate input paths without writing files:
+From the repository root, print dataset split counts and validate input paths without writing files:
 
 ```bash
-cd /mnt/data2_hdd/yiming/CAT-Seg
 python datasets/prepare_surgical_to_coco.py --dry-run
+```
+
+If the raw datasets are outside `<repo>/datasets`:
+
+```bash
+python datasets/prepare_surgical_to_coco.py --raw-root /path/to/raw_datasets --dry-run
+```
+
+Example using a custom processed dataset directory:
+
+```bash
+export DETECTRON2_DATASETS=/path/to/your/datasets
+python datasets/prepare_surgical_to_coco.py \
+  --raw-root /path/to/your/raw_datasets \
+  --combined
 ```
 
 Convert all three datasets:
@@ -140,8 +166,8 @@ python datasets/prepare_surgical_to_coco.py --datasets cholecseg endovis
 
 | Option | Description |
 | --- | --- |
-| `--raw-root PATH` | Directory containing `CaDisv2/`, `Cholecseg8k/`, and `endovis/`. Default: `/mnt/data2_hdd/yiming/HyperCLIP/datasets`. |
-| `--output-root PATH` | Directory for converted datasets. Default: `<repo>/datasets`. |
+| `--raw-root PATH` | Directory containing `CaDisv2/`, `Cholecseg8k/`, and `endovis/`. Default: `<repo>/datasets`, or the value of `DETECTRON2_DATASETS` when set. |
+| `--output-root PATH` | Directory for converted datasets. Default: `<repo>/datasets`, or the value of `DETECTRON2_DATASETS` when set. |
 | `--datasets NAME ...` | Select one or more of `cholecseg`, `endovis`, and `cadis`. |
 | `--combined` | Also generate `all_coco` with the class-ID offsets described above. |
 | `--overwrite` | Recreate outputs that already exist. Complete existing image/mask pairs are skipped otherwise. |

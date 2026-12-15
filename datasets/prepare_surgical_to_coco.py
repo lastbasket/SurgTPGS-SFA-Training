@@ -21,6 +21,7 @@ that dataset's background class, matching the original HyperCLIP scripts.
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,8 +33,16 @@ from tqdm import tqdm
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_RAW_ROOT = Path("/mnt/data2_hdd/yiming/HyperCLIP/datasets")
-DEFAULT_OUTPUT_ROOT = REPO_ROOT / "datasets"
+_configured_data_root = Path(
+    os.environ.get("DETECTRON2_DATASETS", REPO_ROOT / "datasets")
+).expanduser()
+DEFAULT_DATA_ROOT = (
+    _configured_data_root
+    if _configured_data_root.is_absolute()
+    else REPO_ROOT / _configured_data_root
+)
+DEFAULT_RAW_ROOT = DEFAULT_DATA_ROOT
+DEFAULT_OUTPUT_ROOT = DEFAULT_DATA_ROOT
 
 OUTPUT_DIR_NAMES = {
     "cholecseg": "Cholecseg8k_coco_new",

@@ -4,6 +4,7 @@ import shutil
 import numpy as np
 from tqdm import tqdm
 from glob import glob
+from pathlib import Path
 
 CADIS_CATEGORIES = [
     {"color": [0, 0, 0], "isthing": 1, "id": 1, "trainId": 0, "name": "Pupil"},
@@ -44,8 +45,18 @@ CADIS_CATEGORIES = [
     {"color": [35, 35, 35], "isthing": 1, "id": 36, "trainId": 35, "name": "Iris Hooks"},
 ]
 
-cholecseg_dir = "/mnt/data2_hdd/yiming/HyperCLIP/datasets/CaDisv2"
-output_dir = "/mnt/data2_hdd/yiming/HyperCLIP/datasets/CaDisv2_coco_new"
+REPO_ROOT = Path(__file__).resolve().parent
+_configured_data_root = Path(
+    os.environ.get("DETECTRON2_DATASETS", REPO_ROOT / "datasets")
+).expanduser()
+DATASETS_ROOT = (
+    _configured_data_root
+    if _configured_data_root.is_absolute()
+    else REPO_ROOT / _configured_data_root
+)
+
+cadis_dir = str(DATASETS_ROOT / "CaDisv2")
+output_dir = str(DATASETS_ROOT / "CaDisv2_coco_new")
 
 output_label_dir_train = os.path.join(output_dir, "annotations_detectron2", 'train')
 output_label_dir_val = os.path.join(output_dir, "annotations_detectron2", 'val')
@@ -58,18 +69,18 @@ os.makedirs(output_image_dir_val, exist_ok=True)
 
 test_dir = ['Video02', "Video12", "Video22"]
 
-sub_dirs = os.listdir(cholecseg_dir)
+sub_dirs = os.listdir(cadis_dir)
 for sub_dir in tqdm(sub_dirs, desc="Processing subdirectories"):
-    if not os.path.isdir(os.path.join(cholecseg_dir, sub_dir)):
+    if not os.path.isdir(os.path.join(cadis_dir, sub_dir)):
         continue
     if f"{sub_dir}" in test_dir:
-        ori_image_paths = glob(os.path.join(cholecseg_dir, sub_dir, "Images", "*.png"))
+        ori_image_paths = glob(os.path.join(cadis_dir, sub_dir, "Images", "*.png"))
         for ori_image_path in tqdm(ori_image_paths, desc="Processing images"):
             ori_label_path = ori_image_path.replace("Images", "Labels")
             shutil.copy(ori_image_path, os.path.join(output_image_dir_val, os.path.basename(ori_image_path)))
             shutil.copy(ori_label_path, os.path.join(output_label_dir_val, os.path.basename(ori_label_path)))
     else:
-        ori_image_paths = glob(os.path.join(cholecseg_dir, sub_dir, "Images", "*.png"))
+        ori_image_paths = glob(os.path.join(cadis_dir, sub_dir, "Images", "*.png"))
         for ori_image_path in tqdm(ori_image_paths, desc="Processing images"):
             ori_label_path = ori_image_path.replace("Images", "Labels")
             shutil.copy(ori_label_path, os.path.join(output_label_dir_train, os.path.basename(ori_label_path)))

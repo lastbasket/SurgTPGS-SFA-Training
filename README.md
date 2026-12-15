@@ -2,6 +2,35 @@
 
 This repository trains SurgTPGS with semantic feature aggregation (SFA). The main experiment uses a relevancy head plus the multi-scale `RelevancyAggregator`, and fine-tunes the attention layers of CLIP. Two additional scripts provide ablations without the aggregator and with CLIP frozen.
 
+## Local Path Configuration
+
+This repository does not bundle datasets, checkpoints, or model weights. All paths written as `/path/to/...` are placeholders and must be replaced with paths on your own machine.
+
+| Item | How to configure | Default |
+| --- | --- | --- |
+| Processed datasets used for training | `export DETECTRON2_DATASETS=/path/to/your/datasets` | `<repo>/datasets` |
+| Raw datasets used for conversion | `--raw-root /path/to/your/raw_datasets` or `DETECTRON2_DATASETS` | `<repo>/datasets` |
+| Converted dataset output | `--output-root /path/to/your/datasets` or `DETECTRON2_DATASETS` | `<repo>/datasets` |
+| YAML config | `CONFIG=/path/to/your/config.yaml` | Script-specific default under `configs/` |
+| Training output | `OUTPUT_DIR=/path/to/your/outputs` | Script-specific default under the repository |
+| Number of GPUs | `GPUS=4` | `4` |
+| Initial model weights | `MODEL_WEIGHTS=/path/to/your/model_final.pth` or pass `MODEL.WEIGHTS /path/to/your/model_final.pth` | No initial weights unless set by the config |
+| Checkpoint inspection | `CATSEG_CHECKPOINT=/path/to/your/model_final.pth` | `<repo>/outputs_cadis_relevancy/model_final.pth` |
+| Checkpoint extraction | `CATSEG_EXTRACT_DIR=/path/to/your/run_dir` | `<repo>/outputs_endovis_agg_freeze_CLIP` |
+| Conda environment | `CONDA_ENV=your_env ./run_relevancy_agg_freeze_CLIP.sh` | Use the currently active Python environment |
+
+Example using custom dataset and output locations:
+
+```bash
+export DETECTRON2_DATASETS=/path/to/your/datasets
+OUTPUT_DIR=/path/to/your/outputs \
+MODEL_WEIGHTS=/path/to/your/model_final.pth \
+GPUS=4 \
+./run_relevancy_agg.sh
+```
+
+If `datasets/Cholecseg8k_coco_new`, `datasets/endovis_coco_new`, or `datasets/CaDisv2_coco_new` are symlinks to another location, either repoint them to your processed datasets or replace them with real directories. The dataset converter can replace them using `--replace-symlinks`.
+
 ## Datasets
 
 Datasets are stored under `datasets/` (or under the directory specified by `DETECTRON2_DATASETS`). Both images and semantic masks are PNG files.
@@ -65,15 +94,20 @@ It converts CholecSeg8k, EndoVis 2018, and CaDiS v2 into the directory layout ex
     └── annotations_detectron2/{train,val}/
 ```
 
-The script reads raw datasets from `/mnt/data2_hdd/yiming/HyperCLIP/datasets` and writes converted datasets to `CAT-Seg/datasets` by default. It requires Python with `opencv-python`, `numpy`, and `tqdm` installed.
+The script reads raw datasets from `<repo>/datasets` and writes converted datasets there by default. Set `DETECTRON2_DATASETS` to override that root, or pass `--raw-root` when the raw datasets are stored elsewhere. It requires Python with `opencv-python`, `numpy`, and `tqdm` installed.
 
 ### Quick Start
 
-Validate the raw data and print split counts without writing files:
+Run the following commands from the repository root. Validate the raw data and print split counts without writing files:
 
 ```bash
-cd /mnt/data2_hdd/yiming/CAT-Seg
 python datasets/prepare_surgical_to_coco.py --dry-run
+```
+
+If the raw datasets are outside `<repo>/datasets`, specify their directory explicitly:
+
+```bash
+python datasets/prepare_surgical_to_coco.py --raw-root /path/to/raw_datasets --dry-run
 ```
 
 Generate the three individual datasets:
@@ -110,8 +144,8 @@ python datasets/prepare_surgical_to_coco.py --output-root /path/to/output_datase
 
 | Option | Description |
 | --- | --- |
-| `--raw-root PATH` | Directory containing `Cholecseg8k/`, `endovis/`, and `CaDisv2/`. Default: `/mnt/data2_hdd/yiming/HyperCLIP/datasets`. |
-| `--output-root PATH` | Directory where converted datasets are written. Default: `<repo>/datasets`. |
+| `--raw-root PATH` | Directory containing `Cholecseg8k/`, `endovis/`, and `CaDisv2/`. Default: `<repo>/datasets`, or the value of `DETECTRON2_DATASETS` when set. |
+| `--output-root PATH` | Directory where converted datasets are written. Default: `<repo>/datasets`, or the value of `DETECTRON2_DATASETS` when set. |
 | `--datasets cholecseg endovis cadis` | Select any subset of the three datasets. Default: all three. |
 | `--combined` | Also generate `all_coco` with globally offset class IDs. |
 | `--overwrite` | Recreate existing image/mask pairs. Without this flag, complete existing pairs are skipped. |
@@ -137,6 +171,10 @@ With `--combined`, class IDs are remapped to match `datasets/all.json`:
 The standalone conversion scripts at the repository root (`cholecseg2coco.py`, `endovis2coco.py`, `cadis2coco.py`, and `all2coco.py`) are retained as copies from HyperCLIP for reference. Prefer `datasets/prepare_surgical_to_coco.py` for new conversions; it also avoids the legacy CaDiS directory-traversal and CholecSeg liver-colour mapping issues.
 
 ## Training
+
+Run the following commands from an activated Python environment. `run_relevancy_agg_freeze_CLIP.sh` can also activate a conda environment when `CONDA_ENV` is set and conda is available.
+
+All launchers support `CONFIG`, `GPUS`, and `OUTPUT_DIR`. The aggregator launchers also support `MODEL_WEIGHTS`. Replace these values with paths and settings for your own machine.
 
 ### Main Experiment
 
